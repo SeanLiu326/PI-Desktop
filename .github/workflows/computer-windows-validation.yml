@@ -1,0 +1,33 @@
+name: Computer Windows validation
+
+on:
+  push:
+    branches: [ci/computer-windows-validation]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Record the tested head and base
+        shell: bash
+        run: |
+          git fetch origin main --quiet
+          echo "HEAD=$(git rev-parse HEAD)"
+          echo "BASE=$(git merge-base HEAD origin/main)"
+          git log -1 --format='%h %s'
+
+      - name: computer::windows::tests on the live desktop
+        run: cargo test -p host-core --locked computer::windows::tests -- --nocapture
+
+      - name: Native validation on an isolated test window
+        run: cargo test -p host-core --locked computer::windows::tests -- --ignored the_native_flow_advertises --nocapture
